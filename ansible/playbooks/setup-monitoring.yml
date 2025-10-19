@@ -1,0 +1,68 @@
+- name: Setup monitoring and logging
+  hosts: monitoring
+  become: yes
+
+  tasks:
+    - name: Install Prometheus
+      apt:
+        name: prometheus
+        state: present
+        update_cache: yes
+
+    - name: Install Grafana
+      apt:
+        name: grafana
+        state: present
+        update_cache: yes
+
+    - name: Install Loki
+      get_url:
+        url: https://github.com/grafana/loki/releases/download/v2.7.0/loki-linux-amd64.zip
+        dest: /tmp/loki.zip
+        mode: '0755'
+
+    - name: Unzip Loki
+      unarchive:
+        src: /tmp/loki.zip
+        dest: /usr/local/bin/
+        remote_src: yes
+
+    - name: Configure Loki
+      template:
+        src: loki-config.yaml.j2
+        dest: /etc/loki/loki.yaml
+        mode: '0644'
+
+    - name: Start Loki
+      systemd:
+        name: loki
+        state: started
+        enabled: yes
+
+    - name: Configure Prometheus to scrape metrics
+      template:
+        src: prometheus.yml.j2
+        dest: /etc/prometheus/prometheus.yml
+        mode: '0644'
+
+    - name: Restart Prometheus
+      systemd:
+        name: prometheus
+        state: restarted
+
+    - name: Configure Grafana
+      template:
+        src: grafana.ini.j2
+        dest: /etc/grafana/grafana.ini
+        mode: '0644'
+
+    - name: Restart Grafana
+      systemd:
+        name: grafana-server
+        state: restarted
+
+    - name: Setup Telegram alerting
+      template:
+        src: telegram-config.yaml.j2
+        dest: /etc/grafana/provisioning/notifiers/telegram.yaml
+        mode: '0644'

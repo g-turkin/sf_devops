@@ -1,0 +1,3 @@
+k8s_servers:
+  - "{{ k8s_master_ip }}"
+  - "{{ k8s_app_ip }}"

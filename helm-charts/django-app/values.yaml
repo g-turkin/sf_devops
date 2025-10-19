@@ -1,0 +1,16 @@
+replicaCount: 1
+
+image:
+  repository: my-registry/django-app
+  tag: latest
+  pullPolicy: IfNotPresent
+
+db:
+  image:
+    repository: postgres
+    tag: latest
+    pullPolicy: IfNotPresent
+
+persistence:
+  enabled: true
+  size: 10Gi

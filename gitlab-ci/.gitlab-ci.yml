@@ -1,0 +1,25 @@
+stages:
+  - build
+  - deploy
+
+build-image:
+  stage: build
+  script:
+    - docker build -t my-registry/django-app:${CI_COMMIT_TAG:-latest} .
+    - docker login my-registry -u $REGISTRY_USER -p $REGISTRY_PASS
+    - docker push my-registry/django-app:${CI_COMMIT_TAG:-latest}
+  only:
+    - tags
+    - merge_requests
+
+deploy-to-k8s:
+  stage: deploy
+  script:
+    - helm upgrade --install django-app ./helm-charts/django-app \
+      --set image.tag=${CI_COMMIT_TAG:-latest} \
+      --kubeconfig ~/.kube/config
+  environment:
+    name: production
+    url: http://${KUBERNETES_SERVICE_IP}:${KUBERNETES_PORT}
+  only:
+    - tags
